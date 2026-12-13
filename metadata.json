@@ -1,0 +1,6 @@
+{
+  "name": "청연당 · 사주풀이 & 이름 진단",
+  "description": "생년월일과 태어난 시간으로 보는 오늘의 운세, 기본 성향, 올해의 키워드 사주풀이 및 발음 오행·수리 획수 기반 이름 진단 서비스입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
