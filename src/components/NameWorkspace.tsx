@@ -48,7 +48,7 @@ export const DUE_CHAPTERS: {
   { num: 2, shortLabel: '2장', title: '음양오행 · 4선' },
   { num: 3, shortLabel: '3장', title: '추천 이름 1·2' },
   { num: 4, shortLabel: '4장', title: '추천 이름 3·4' },
-  { num: 5, shortLabel: '5장', title: '오픈 예정 상세 리포트' },
+  { num: 5, shortLabel: '5장', title: '심화 해설 · 상세 리포트' },
 ];
 
 export const CHECK_CHAPTERS: {
@@ -60,7 +60,7 @@ export const CHECK_CHAPTERS: {
   { num: 2, shortLabel: '2장', title: '글자 · 발음 오행' },
   { num: 3, shortLabel: '3장', title: '수리 · 획수 4격' },
   { num: 4, shortLabel: '4장', title: '전체 느낌 · 조화' },
-  { num: 5, shortLabel: '5장', title: '오픈 예정 상세 리포트' },
+  { num: 5, shortLabel: '5장', title: '심화 해설 · 상세 리포트' },
 ];
 
 interface NameWorkspaceProps {
@@ -82,6 +82,7 @@ interface NameWorkspaceProps {
   onGoToCheckChapter: (next: CheckChapter) => void;
   selectedInterest: WaitlistInterest;
   onRequestPremiumReport: (interest: WaitlistInterest) => void;
+  onOpenGuides?: () => void;
 }
 
 export function syncStrokeDefaults(
@@ -113,6 +114,7 @@ export const NameWorkspace: React.FC<NameWorkspaceProps> = ({
   onGoToCheckChapter,
   selectedInterest,
   onRequestPremiumReport,
+  onOpenGuides,
 }) => {
   const combinedChars = [
     ...checkInput.familyName.trim(),
@@ -546,6 +548,7 @@ export const NameWorkspace: React.FC<NameWorkspaceProps> = ({
             <PremiumWaitlistSection
               activeTab="name"
               selectedInterest={selectedInterest}
+              onOpenGuides={onOpenGuides}
             />
           )
         ) : checkChapter === 1 ? (
@@ -863,6 +866,7 @@ export const NameWorkspace: React.FC<NameWorkspaceProps> = ({
           <PremiumWaitlistSection
             activeTab="name"
             selectedInterest={selectedInterest}
+            onOpenGuides={onOpenGuides}
           />
         )}
 

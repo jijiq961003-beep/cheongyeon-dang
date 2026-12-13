@@ -1,17 +1,29 @@
 import React from 'react';
+import { PageRoute } from './PolicyAndGuideViews';
 
 interface BookCoverProps {
   onOpenBook: () => void;
+  onNavigate: (route: PageRoute) => void;
 }
 
-export const BookCover: React.FC<BookCoverProps> = ({ onOpenBook }) => {
+const COVER_LINKS: { route: PageRoute; label: string }[] = [
+  { route: '/guides', label: '명리·성명학 백과' },
+  { route: '/about', label: '청연당 소개' },
+  { route: '/privacy', label: '개인정보처리방침' },
+  { route: '/terms', label: '이용약관' },
+];
+
+export const BookCover: React.FC<BookCoverProps> = ({
+  onOpenBook,
+  onNavigate,
+}) => {
   return (
     <div className="flex flex-1 flex-col items-center justify-center bg-[#F3EFE7] px-4 py-5">
       <button
         type="button"
         onClick={onOpenBook}
         aria-label="청연당 표지 터치하여 1장 펼치기"
-        className="group relative block w-full max-w-[376px] cursor-pointer text-left transition-transform duration-300 hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#1A2847]"
+        className="group relative block w-full max-w-[360px] cursor-pointer text-left transition-transform duration-300 hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#1A2847]"
       >
         {/* 상단·우측으로 살짝 비치는 한지 속지 두께감 */}
         <div
@@ -83,9 +95,31 @@ export const BookCover: React.FC<BookCoverProps> = ({ onOpenBook }) => {
         </div>
       </button>
 
-      <p className="mt-5 font-display text-sm font-medium tracking-wide text-[#5C5346]">
+      <p className="mt-4 font-display text-sm font-medium tracking-wide text-[#3D352B]">
         표지를 터치하면 1장이 펼쳐집니다
       </p>
+      <p className="mt-1 text-center text-[11px] text-[#6B6153]">
+        사주팔자 · 오늘의 운세 · 출산 예정일 작명 · 이름 수리 진단
+      </p>
+
+      <nav
+        aria-label="청연당 서재 및 운영 안내"
+        className="mt-3.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 border-t border-[#D7CCB8] pt-3 text-[11px]"
+      >
+        {COVER_LINKS.map((item) => (
+          <a
+            key={item.route}
+            href={item.route}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(item.route);
+            }}
+            className="font-medium text-[#4A4136] transition-colors hover:text-[#A33827] hover:underline underline-offset-4"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 };

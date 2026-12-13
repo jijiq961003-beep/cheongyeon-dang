@@ -40,7 +40,7 @@ export const SAJU_CHAPTERS: {
   { num: 4, shortLabel: '4장', title: '오늘의 운세' },
   { num: 5, shortLabel: '5장', title: '기본 성향' },
   { num: 6, shortLabel: '6장', title: '올해의 핵심 키워드' },
-  { num: 7, shortLabel: '7장', title: '오픈 예정 상세 리포트' },
+  { num: 7, shortLabel: '7장', title: '심화 해설 · 상세 리포트' },
 ];
 
 interface SajuWorkspaceProps {
@@ -52,6 +52,7 @@ interface SajuWorkspaceProps {
   selectedInterest: WaitlistInterest;
   onSubmit: (e: React.FormEvent) => void;
   onGoToChapter: (nextChapter: SajuChapter) => void;
+  onOpenGuides?: () => void;
 }
 
 export const SajuWorkspace: React.FC<SajuWorkspaceProps> = ({
@@ -63,6 +64,7 @@ export const SajuWorkspace: React.FC<SajuWorkspaceProps> = ({
   selectedInterest,
   onSubmit,
   onGoToChapter,
+  onOpenGuides,
 }) => {
   const currentMeta = SAJU_CHAPTERS[chapter - 1];
   const prevChapter: SajuChapter | null =
@@ -616,11 +618,12 @@ export const SajuWorkspace: React.FC<SajuWorkspaceProps> = ({
       {chapter === 7 && (
         <div>
           <h3 id="saju-section-heading" className="sr-only">
-            오픈 예정 상세 리포트
+            심화 해설 · 상세 리포트
           </h3>
           <PremiumWaitlistSection
             activeTab="saju"
             selectedInterest={selectedInterest}
+            onOpenGuides={onOpenGuides}
           />
         </div>
       )}

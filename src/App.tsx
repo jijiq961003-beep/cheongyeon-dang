@@ -12,6 +12,11 @@ import {
   NameSubMode,
   NameWorkspace,
 } from './components/NameWorkspace';
+import {
+  GuidesView,
+  PageRoute,
+  StaticDocView,
+} from './components/PolicyAndGuideViews';
 import { WaitlistInterest } from './components/PremiumWaitlistSection';
 import {
   SajuChapter,
@@ -25,6 +30,27 @@ import {
   recommendBabyNamesByDueDate,
 } from './utils/nameEngine';
 import { analyzeSaju, SajuResult } from './utils/sajuEngine';
+
+function parseRoute(pathname: string): PageRoute {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  if (
+    clean === '/guides' ||
+    clean === '/about' ||
+    clean === '/privacy' ||
+    clean === '/terms'
+  ) {
+    return clean;
+  }
+  return '/';
+}
+
+const ROUTE_TITLES: Record<PageRoute, string> = {
+  '/': '청연당 · 사주풀이 & 이름 진단',
+  '/guides': '청연당 서재 · 명리·성명학 백과',
+  '/about': '청연당 소개 · 풀이 기준 및 안내',
+  '/privacy': '개인정보처리방침 · 청연당',
+  '/terms': '이용약관 및 면책고지 · 청연당',
+};
 
 export type { ActiveTab };
 
@@ -73,6 +99,11 @@ const fullPageVariants = {
 };
 
 export default function App() {
+  const [activeRoute, setActiveRoute] = useState<PageRoute>(() => {
+    if (typeof window === 'undefined') return '/';
+    return parseRoute(window.location.pathname);
+  });
+  const [guideSlug, setGuideSlug] = useState<string | null>(null);
   const [isCoverOpen, setIsCoverOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).get('autostart') === '1';
@@ -104,15 +135,19 @@ export default function App() {
 
   const isSaju = activeTab === 'saju';
 
-  const pageKey = !isCoverOpen
-    ? 'cover'
-    : isSaju
-      ? `saju-ch-${sajuChapter}`
-      : nameSubMode === 'due-naming'
-        ? `name-due-${dueChapter}`
-        : `name-check-${checkChapter}`;
+  const pageKey =
+    activeRoute !== '/'
+      ? `route-${activeRoute}`
+      : !isCoverOpen
+        ? 'cover'
+        : isSaju
+          ? `saju-ch-${sajuChapter}`
+          : nameSubMode === 'due-naming'
+            ? `name-due-${dueChapter}`
+            : `name-check-${checkChapter}`;
 
   const isOnReportsChapter =
+    activeRoute === '/' &&
     isCoverOpen &&
     ((isSaju && sajuChapter === 7) ||
       (!isSaju &&
@@ -123,14 +158,48 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pageKey]);
 
+  useEffect(() => {
+    document.title = ROUTE_TITLES[activeRoute];
+  }, [activeRoute]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveRoute(parseRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateTo = (
+    nextRoute: PageRoute,
+    opts?: { openBook?: boolean; tab?: ActiveTab; slug?: string }
+  ) => {
+    if (opts?.slug !== undefined) {
+      setGuideSlug(opts.slug);
+    }
+    if (opts?.tab) {
+      setActiveTab(opts.tab);
+    }
+    if (opts?.openBook !== undefined) {
+      setIsCoverOpen(opts.openBook);
+    }
+    setDirection(nextRoute === '/' ? -1 : 1);
+    setActiveRoute(nextRoute);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextRoute) {
+      window.history.pushState({}, '', nextRoute);
+    }
+  };
+
   const handleOpenBook = () => {
     setDirection(1);
+    setActiveRoute('/');
     setIsCoverOpen(true);
   };
 
   const handleOpenCover = () => {
     setDirection(-1);
     setIsCoverOpen(false);
+    navigateTo('/', { openBook: false });
   };
 
   const handleSelectTab = (nextTab: ActiveTab) => {
@@ -161,7 +230,11 @@ export default function App() {
       setSelectedInterest(isSaju ? 'saju10' : 'naming');
     }
     setDirection(1);
+    setActiveRoute('/');
     setIsCoverOpen(true);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
     if (isSaju) {
       setSajuChapter(7);
     } else if (nameSubMode === 'due-naming') {
@@ -311,142 +384,188 @@ export default function App() {
         id="top"
         className="relative mx-auto flex min-h-screen w-full max-w-[440px] flex-col overflow-x-clip bg-[#E6DDD0] [perspective:1800px] sm:border-x sm:border-[#D5C9B4] sm:shadow-sm"
       >
-        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
-          {!isCoverOpen ? (
-            <motion.div
-              key="cover"
-              custom={direction}
-              variants={fullPageVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-              className="origin-left flex min-h-screen w-full flex-1 flex-col bg-[#F3EFE7] [backface-visibility:hidden] [transform-style:preserve-3d]"
-            >
-              <BookCover onOpenBook={handleOpenBook} />
-            </motion.div>
-          ) : (
-            <motion.div
-              key={pageKey}
-              custom={direction}
-              variants={fullPageVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
-              className={`origin-left flex min-h-screen w-full flex-1 flex-col border-l border-[#D5C9B4]/80 shadow-[8px_0_24px_rgba(24,20,14,0.1)] [backface-visibility:hidden] [transform-style:preserve-3d] ${
-                isSaju ? 'bg-[#F6F1E6]' : 'bg-[#F1ECE0]'
-              }`}
-            >
-              <Header
-                activeTab={activeTab}
-                onOpenCover={handleOpenCover}
-                onOpenReports={() => handleOpenReports()}
-              />
+        {activeRoute !== '/' ? (
+          <div className="flex min-h-screen w-full flex-1 flex-col border-l border-[#D5C9B4]/80 bg-[#F6F1E6] shadow-[8px_0_24px_rgba(24,20,14,0.1)]">
+            <Header
+              activeTab={activeTab}
+              onOpenCover={handleOpenCover}
+              onOpenReports={() => handleOpenReports()}
+              onOpenGuides={() => navigateTo('/guides')}
+            />
+            <main className="flex-1 px-4 py-4">
+              {activeRoute === '/guides' ? (
+                <GuidesView
+                  initialSlug={guideSlug}
+                  onGoHome={() => navigateTo('/', { openBook: true })}
+                  onStartSaju={() =>
+                    navigateTo('/', { openBook: true, tab: 'saju' })
+                  }
+                  onStartNaming={() =>
+                    navigateTo('/', { openBook: true, tab: 'name' })
+                  }
+                />
+              ) : (
+                <StaticDocView
+                  route={activeRoute}
+                  onGoHome={() => navigateTo('/', { openBook: true })}
+                  onOpenGuides={() => navigateTo('/guides')}
+                />
+              )}
+            </main>
+            <Footer
+              activeRoute={activeRoute}
+              hasBottomNav={false}
+              onNavigate={(r) => navigateTo(r)}
+            />
+          </div>
+        ) : (
+          <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+            {!isCoverOpen ? (
+              <motion.div
+                key="cover"
+                custom={direction}
+                variants={fullPageVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
+                className="origin-left flex min-h-screen w-full flex-1 flex-col bg-[#F3EFE7] [backface-visibility:hidden] [transform-style:preserve-3d]"
+              >
+                <BookCover
+                  onOpenBook={handleOpenBook}
+                  onNavigate={(r) => navigateTo(r)}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key={pageKey}
+                custom={direction}
+                variants={fullPageVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.44, ease: [0.22, 1, 0.36, 1] }}
+                className={`origin-left flex min-h-screen w-full flex-1 flex-col border-l border-[#D5C9B4]/80 shadow-[8px_0_24px_rgba(24,20,14,0.1)] [backface-visibility:hidden] [transform-style:preserve-3d] ${
+                  isSaju ? 'bg-[#F6F1E6]' : 'bg-[#F1ECE0]'
+                }`}
+              >
+                <Header
+                  activeTab={activeTab}
+                  onOpenCover={handleOpenCover}
+                  onOpenReports={() => handleOpenReports()}
+                  onOpenGuides={() => navigateTo('/guides')}
+                />
 
-              <main className="flex-1 px-4 py-4">
-                {/* 상단 제목 및 서비스 전환 바 */}
-                <section aria-labelledby="hero-title" className="pb-4">
-                  <div className="space-y-3 border-b border-[#D7CCB8] pb-4">
-                    <div>
-                      <h1
-                        id="hero-title"
-                        className="font-display text-2xl font-bold tracking-tight text-[#1E1A16]"
-                      >
-                        {isSaju ? '청연당 사주명리서' : '청연 작명소 · 성명전서'}
-                      </h1>
-                      <p className="mt-1 text-xs leading-relaxed text-[#5C5346]">
-                        {isSaju
-                          ? '이름 음양오행과 생년월일 사주팔자로 오늘의 운세·성향·올해 키워드를 확인하세요.'
-                          : '출산 예정일 음양오행 작명 추천과 한글·한자 이름 풀이를 바로 확인하세요.'}
-                      </p>
-                    </div>
+                <main className="flex-1 px-4 py-4">
+                  {/* 상단 제목 및 서비스 전환 바 */}
+                  <section aria-labelledby="hero-title" className="pb-4">
+                    <div className="space-y-3 border-b border-[#D7CCB8] pb-4">
+                      <div>
+                        <h1
+                          id="hero-title"
+                          className="font-display text-2xl font-bold tracking-tight text-[#1E1A16]"
+                        >
+                          {isSaju ? '청연당 사주명리서' : '청연 작명소 · 성명전서'}
+                        </h1>
+                        <p className="mt-1 text-xs leading-relaxed text-[#5C5346]">
+                          {isSaju
+                            ? '이름 음양오행과 생년월일 사주팔자로 오늘의 운세·성향·올해 키워드를 확인하세요.'
+                            : '출산 예정일 음양오행 작명 추천과 한글·한자 이름 풀이를 바로 확인하세요.'}
+                        </p>
+                      </div>
 
-                    <div
-                      role="tablist"
-                      aria-label="풀이 서비스 선택"
-                      className={`grid grid-cols-2 rounded-lg border p-1 ${
-                        isSaju
-                          ? 'border-[#CFC3AE] bg-[#EAE1CF]'
-                          : 'border-[#C8BFA9] bg-[#E5DEC9]'
-                      }`}
-                    >
-                      <button
-                        role="tab"
-                        type="button"
-                        aria-selected={isSaju}
-                        onClick={() => handleSelectTab('saju')}
-                        className={`min-h-[42px] whitespace-nowrap rounded-md px-4 py-2 font-display text-sm font-bold transition-colors ${
+                      <div
+                        role="tablist"
+                        aria-label="풀이 서비스 선택"
+                        className={`grid grid-cols-2 rounded-lg border p-1 ${
                           isSaju
-                            ? 'bg-[#1B1917] text-[#FAF6EC]'
-                            : 'text-[#5C5346] hover:text-[#1E1A16]'
+                            ? 'border-[#CFC3AE] bg-[#EAE1CF]'
+                            : 'border-[#C8BFA9] bg-[#E5DEC9]'
                         }`}
                       >
-                        사주풀이
-                      </button>
-                      <button
-                        role="tab"
-                        type="button"
-                        aria-selected={!isSaju}
-                        onClick={() => handleSelectTab('name')}
-                        className={`min-h-[42px] whitespace-nowrap rounded-md px-4 py-2 font-display text-sm font-bold transition-colors ${
-                          !isSaju
-                            ? 'bg-[#1F352E] text-[#FAF6EC]'
-                            : 'text-[#5C5346] hover:text-[#1E1A16]'
-                        }`}
-                      >
-                        이름 진단 · 작명
-                      </button>
+                        <button
+                          role="tab"
+                          type="button"
+                          aria-selected={isSaju}
+                          onClick={() => handleSelectTab('saju')}
+                          className={`min-h-[42px] whitespace-nowrap rounded-md px-4 py-2 font-display text-sm font-bold transition-colors ${
+                            isSaju
+                              ? 'bg-[#1B1917] text-[#FAF6EC]'
+                              : 'text-[#5C5346] hover:text-[#1E1A16]'
+                          }`}
+                        >
+                          사주풀이
+                        </button>
+                        <button
+                          role="tab"
+                          type="button"
+                          aria-selected={!isSaju}
+                          onClick={() => handleSelectTab('name')}
+                          className={`min-h-[42px] whitespace-nowrap rounded-md px-4 py-2 font-display text-sm font-bold transition-colors ${
+                            !isSaju
+                              ? 'bg-[#1F352E] text-[#FAF6EC]'
+                              : 'text-[#5C5346] hover:text-[#1E1A16]'
+                          }`}
+                        >
+                          이름 진단 · 작명
+                        </button>
+                      </div>
                     </div>
+                  </section>
+
+                  <div id="workspace">
+                    {isSaju ? (
+                      <SajuWorkspace
+                        input={sajuInput}
+                        onChangeInput={handleChangeSajuInput}
+                        errorMsg={sajuError}
+                        chapter={sajuChapter}
+                        result={sajuResult}
+                        selectedInterest={selectedInterest}
+                        onSubmit={handleSajuSubmit}
+                        onGoToChapter={handleGoToSajuChapter}
+                        onOpenGuides={() => navigateTo('/guides')}
+                      />
+                    ) : (
+                      <NameWorkspace
+                        subMode={nameSubMode}
+                        onChangeSubMode={handleChangeNameSubMode}
+                        dueInput={dueInput}
+                        onChangeDueInput={handleChangeDueInput}
+                        dueError={dueError}
+                        dueChapter={dueChapter}
+                        dueResult={dueResult}
+                        onDueSubmit={handleDueSubmit}
+                        onGoToDueChapter={handleGoToDueChapter}
+                        checkInput={checkInput}
+                        onChangeCheckInput={handleChangeCheckInput}
+                        checkError={checkError}
+                        checkChapter={checkChapter}
+                        checkResult={checkResult}
+                        onCheckSubmit={handleCheckSubmit}
+                        onGoToCheckChapter={handleGoToCheckChapter}
+                        selectedInterest={selectedInterest}
+                        onRequestPremiumReport={(interest) =>
+                          handleOpenReports(interest)
+                        }
+                        onOpenGuides={() => navigateTo('/guides')}
+                      />
+                    )}
                   </div>
-                </section>
+                </main>
 
-                <div id="workspace">
-                  {isSaju ? (
-                    <SajuWorkspace
-                      input={sajuInput}
-                      onChangeInput={handleChangeSajuInput}
-                      errorMsg={sajuError}
-                      chapter={sajuChapter}
-                      result={sajuResult}
-                      selectedInterest={selectedInterest}
-                      onSubmit={handleSajuSubmit}
-                      onGoToChapter={handleGoToSajuChapter}
-                    />
-                  ) : (
-                    <NameWorkspace
-                      subMode={nameSubMode}
-                      onChangeSubMode={handleChangeNameSubMode}
-                      dueInput={dueInput}
-                      onChangeDueInput={handleChangeDueInput}
-                      dueError={dueError}
-                      dueChapter={dueChapter}
-                      dueResult={dueResult}
-                      onDueSubmit={handleDueSubmit}
-                      onGoToDueChapter={handleGoToDueChapter}
-                      checkInput={checkInput}
-                      onChangeCheckInput={handleChangeCheckInput}
-                      checkError={checkError}
-                      checkChapter={checkChapter}
-                      checkResult={checkResult}
-                      onCheckSubmit={handleCheckSubmit}
-                      onGoToCheckChapter={handleGoToCheckChapter}
-                      selectedInterest={selectedInterest}
-                      onRequestPremiumReport={(interest) =>
-                        handleOpenReports(interest)
-                      }
-                    />
-                  )}
-                </div>
-              </main>
-
-              <Footer />
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <Footer
+                  activeRoute={activeRoute}
+                  hasBottomNav={true}
+                  onNavigate={(r) => navigateTo(r)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        )}
       </div>
 
-      {isCoverOpen && (
+      {activeRoute === '/' && isCoverOpen && (
         <MobileBottomNav
           activeTab={activeTab}
           isOnReportsChapter={isOnReportsChapter}
